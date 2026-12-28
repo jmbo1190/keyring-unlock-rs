@@ -44,7 +44,9 @@ pub fn read_password(prompt: &str) -> Result<Password, Error> {
 
 /// Reads the whole stream, preserving every byte (no trimming, no newline removal).
 pub fn read_piped(reader: &mut impl Read) -> Result<Password, Error> {
-    let mut password = new_password();
+    // One spare byte so the over-limit check never forces `read_to_end` to grow
+    // (and thereby copy) the buffer or fall back to an unzeroized probe buffer.
+    let mut password = Zeroizing::new(Vec::with_capacity(MAX_PASSWORD_LEN + 1));
     reader
         .take(MAX_PASSWORD_LEN as u64 + 1)
         .read_to_end(&mut password)
@@ -215,7 +217,9 @@ mod tests {
             Err(Error::PasswordTooLong)
         ));
         let input = vec![b'a'; MAX_PASSWORD_LEN];
-        assert_eq!(read_piped(&mut &input[..]).unwrap().len(), MAX_PASSWORD_LEN);
+        let password = read_piped(&mut &input[..]).unwrap();
+        assert_eq!(password.len(), MAX_PASSWORD_LEN);
+        assert!(password.capacity() > MAX_PASSWORD_LEN);
     }
 
     fn edit(input: &[u8]) -> Result<Password, Error> {
