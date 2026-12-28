@@ -3,7 +3,7 @@ name = "keyring-unlock-rs"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
-description = "Unlock the GNOME keyring daemon with a password read from stdin"
+description = "Securely unlock the GNOME Keyring login collection from a terminal and verify the result"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/jakubfijalkowski/keyring-unlock-rs"
 readme = "README.md"
@@ -11,6 +11,11 @@ keywords = ["gnome-keyring", "keyring", "unlock", "linux"]
 categories = ["command-line-utilities", "authentication"]
 
 [dependencies]
+rustix = { version = "0.38", features = ["termios", "net", "process", "fs", "std"] }
+zeroize = "1"
+
+[dev-dependencies]
+rustix = { version = "0.38", features = ["pty"] }
 
 [lints.rust]
 unsafe_code = "forbid"
