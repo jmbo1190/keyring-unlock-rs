@@ -396,7 +396,7 @@ mod tests {
 
         assert!(connect_authenticated(&socket, current_uid() + 1, Duration::from_secs(5)).is_err());
         // The stream was dropped without any write, so the server sees EOF only.
-        assert!(server.join().unwrap().is_empty());
+        assert_eq!(server.join().unwrap(), Vec::<u8>::new());
     }
 
     #[test]
