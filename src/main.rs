@@ -143,7 +143,7 @@ fn run() -> Result<(), Error> {
 
     let socket = find_control_socket()?;
     let mut stream = UnixStream::connect(socket).map_err(Error::Connect)?;
-    unlock(&mut stream, password.trim().as_bytes())
+    unlock(&mut stream, password.as_bytes())
 }
 
 fn main() -> ExitCode {
