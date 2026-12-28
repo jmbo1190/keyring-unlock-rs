@@ -13,22 +13,22 @@ Rust rewrite of [gnome-keyring-unlock](https://codeberg.org/umglurf/gnome-keyrin
 - `cargo check` — type-check without producing a binary
 - `cargo test` — run unit tests
 - `cargo fmt` — format
-- `cargo clippy --all-targets -- -D warnings` — lint (CI fails on any warning)
+- `cargo clippy --all-targets --locked -- -D warnings` — lint (CI fails on any warning)
 
 ## Architecture
 
-Single-file binary (`src/main.rs`) with zero external dependencies. Uses only `std` (Unix sockets, byte-level I/O). Errors are a single `Error` enum; `main` returns `ExitCode`. The protocol exchange (`unlock`) is generic over `Read + Write`, so tests drive it through `UnixStream::pair()` with a fake daemon thread.
+Binary crate split into modules in `src/`: `main.rs` (CLI), `input.rs` (no-echo prompt / raw stdin, zeroized), `socket.rs` (candidate lookup, path validation, `SO_PEERCRED` peer check, connect timeout), `protocol.rs` (control protocol, generic over `Read + Write`, tested with `UnixStream::pair()`), `verify.rs` (Locked check through `busctl`, no shell), `error.rs` (`Error` enum + exit codes). Dependencies: `rustix` (safe termios / peercred / uid) and `zeroize`; `unsafe` is forbidden. Opt-in real-session checks live in `tests/real_keyring.rs` (`--ignored`, read-only).
 
 The gnome-keyring control protocol is a big-endian binary format over a Unix socket:
 1. Send a credentials byte (0x00)
 2. Send packet: `[packet_length: u32][op_code: u32][password_length: u32][password_bytes]`
 3. Read response: `[response_length: u32][result_code: u32]`
 
-The control socket is the first of `$GNOME_KEYRING_CONTROL/control` and `$XDG_RUNTIME_DIR/keyring/control` that is a Unix socket.
+The password is sent only after the socket path is validated and the peer uid matches. Control-protocol success is never trusted alone; `verify.rs` confirms `Locked == false` over D-Bus. The real socket is mode 0666 in a 0700 directory, so only the directory mode is checked.
 
 ## Notes
 
-- Uses Rust edition 2024 and targets only the latest stable Rust: `rust-version` in `Cargo.toml` tracks current stable, so the newest language features and std APIs are fair game (bump `rust-version` when adopting one)
+- Rust edition 2021, MSRV 1.75 (`rust-version`); `Cargo.lock` must stay format v3 and dependencies must build on 1.75 (e.g. `zeroize` is held at 1.8.x)
 - Lints are configured in `Cargo.toml` (`[lints]`): `clippy::pedantic` is on and `unsafe_code` is forbidden
-- CI: `.github/workflows/ci.yml` (fmt, clippy, tests on latest stable)
+- CI: `.github/workflows/ci.yml` (fmt, clippy, test, release build on 1.75 and stable)
 - Linux-only (`std::os::unix`)
