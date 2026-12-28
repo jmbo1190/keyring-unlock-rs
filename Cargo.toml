@@ -1,8 +1,8 @@
 [package]
 name = "keyring-unlock-rs"
 version = "0.1.0"
-edition = "2024"
-rust-version = "1.100"
+edition = "2021"
+rust-version = "1.75"
 description = "Unlock the GNOME keyring daemon with a password read from stdin"
 license = "GPL-3.0-or-later"
 repository = "https://github.com/jakubfijalkowski/keyring-unlock-rs"
